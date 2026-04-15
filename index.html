@@ -4,6 +4,49 @@
 <meta charset="UTF-8">
 <title>Viagem Técnica</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+function enviarEmail(){
+  if(!window.pdfGerado){
+    alert("Por favor, gere o PDF antes de enviar o e-mail.");
+    return;
+  }
+
+  const email = "eberton.schmitt.rodrigues@philips.com";
+  const cliente = document.getElementById("cliente").value || "";
+  const consultor = document.getElementById("consultor").value || "";
+  const pais = document.getElementById("pais").value || "";
+  const cidade = document.getElementById("cidade").value || "";
+
+  const subject = `Planejamento de Viagem Técnica - ${consultor} - ${cliente}`;
+
+  const body = `Olá,
+
+Segue resumo do planejamento da viagem técnica:
+
+Cliente: ${cliente}
+Local: ${cidade} - ${pais}
+Consultor: ${consultor}
+
+Objetivo:
+${document.getElementById("objetivo").value || ""}
+
+Impacto:
+${document.getElementById("impacto").value || ""}
+
+Riscos:
+${document.getElementById("riscos").value || ""}
+
+Alinhamento:
+${document.getElementById("alinhamento").value || ""}
+
+Segue PDF em anexo.`;
+
+  const url = `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(email)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  window.open(url, "_blank");
+}
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <style>
@@ -25,6 +68,10 @@ body {
 h1 {
   text-align:center;
   margin-bottom:30px;
+  background:#2980b9;
+  color:#fff;
+  padding:15px;
+  border-radius:10px;
 }
 
 .section {
@@ -125,13 +172,14 @@ button {
   .grid { grid-template-columns:1fr; }
 }
 
-/* Fix alinhamento input país com datalist (autocomplete) */
 #pais {
   width: 100%;
   box-sizing: border-box;
   display: block;
 }
 
+.button-row{display:flex; gap:10px; margin-top:20px;}
+.button-row button{width:100%;}
 </style>
 </head>
 
@@ -183,16 +231,16 @@ button {
 
   <div class="section">
     <h2>🎯 Objetivo</h2>
-    <textarea id="objetivo"></textarea>
+    <textarea id="objetivo" placeholder="Descreva de forma clara o objetivo principal desta viagem técnica, incluindo o problema que será resolvido."></textarea>
   </div>
 
   <div class="section">
     <h2>📦 Escopo</h2>
     <label>O que será feito</label>
-    <textarea id="escopoSim"></textarea>
+    <textarea id="escopoSim" placeholder="Liste detalhadamente as atividades que serão executadas durante a viagem."></textarea>
 
     <label>O que NÃO será feito</label>
-    <textarea id="escopoNao"></textarea>
+    <textarea id="escopoNao" placeholder="Liste claramente o que não faz parte do escopo desta entrega."></textarea>
   </div>
 
   <div class="section">
@@ -213,21 +261,27 @@ button {
   </div>
 
   <div class="section">
-    <h2>⚠️ Impacto</h2>
-    <textarea id="impacto"></textarea>
-  </div>
+  <h2>⚠️ Impacto</h2>
+  <textarea id="impacto">Demandas que serão pausadas:
+
+Demandas que continuarão:
+
+Responsáveis substitutos:</textarea>
+</div>
 
   <div class="section">
     <h2>🚨 Riscos</h2>
-    <textarea id="riscos"></textarea>
+    <textarea id="riscos" placeholder="Liste riscos identificados e possíveis estratégias de mitigação."></textarea>
   </div>
 
   <div class="section">
     <h2>🤝 Alinhamento</h2>
-    <textarea id="alinhamento"></textarea>
+    <textarea id="alinhamento" placeholder="Registre alinhamentos realizados com cliente e equipe antes da execução."></textarea>
   </div>
 
-  <button onclick="gerarPDF()">🚀 Gerar PDF</button>
+  <div class="button-row">
+  <button onclick="gerarPDF()">📄 Gerar PDF</button>
+  <button id="btnEmail" onclick="enviarEmail()">📧 Enviar E-mail</button>
 </div>
 
 <script>
@@ -253,7 +307,7 @@ function gerarPlanejamento(dias){
   const c = document.getElementById("planejamentoContainer");
   c.innerHTML = "";
   for(let i=1;i<=dias;i++){
-    c.innerHTML += `<div class='day-box'><b>Dia ${i}</b><textarea id='dia${i}'></textarea></div>`;
+    c.innerHTML += `<div class='day-box'><b>Dia ${i}</b><textarea id='dia${i}' placeholder='Descreva as atividades planejadas, responsáveis e observações do dia.'></textarea></div>`;
   }
 }
 
@@ -302,7 +356,6 @@ function gerarPDF(){
 
   function addBlockSpace(){y+=5;}
 
-  // HEADER
   doc.setFillColor(41,128,185);
   doc.rect(0,0,210,18,'F');
   doc.setFont('helvetica','bold');
@@ -379,7 +432,10 @@ function gerarPDF(){
   addLine("",document.getElementById("alinhamento").value);
 
   doc.save("viagem_tecnica.pdf");
+  window.pdfGerado = true;
+  document.getElementById("btnEmail").disabled = false;
 }
+
 </script>
 
 </body>
