@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Viagem Técnica</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#eef2f7,#d9e4f5);
+  margin:0;
+}
+
+.container {
+  max-width:1000px;
+  margin:40px auto;
+  background:white;
+  padding:30px;
+  border-radius:15px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align:center;
+  margin-bottom:30px;
+}
+
+.section {
+  margin-bottom:40px;
+  padding:20px;
+  border-radius:12px;
+  background:#ffffff;
+  box-shadow:0 4px 12px rgba(0,0,0,0.05);
+}
+
+.section h2 {
+  font-size:18px;
+  margin-bottom:10px;
+  color:#333;
+  border-left:5px solid #007BFF;
+  padding-left:10px;
+}
+
+.section label {
+  color:#777;
+  font-weight:500;
+  margin-top:8px;
+  font-size:13px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:25px;
+}
+
+.field-group {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+input, textarea {
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #ddd;
+  margin-bottom:12px;
+  box-sizing:border-box;
+}
+
+textarea {
+  min-height:80px;
+}
+
+#objetivo,#escopoSim,#escopoNao,#impacto,#riscos,#alinhamento {
+  min-height:140px;
+}
+
+.checkbox-group {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:10px;
+}
+
+.checkbox-group label {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+  color:#555;
+  margin:0;
+  text-align:left;
+}
+
+.checkbox-group input[type="checkbox"] {
+  margin:0;
+  width:16px;
+  height:16px;
+}
+
+.day-box {
+  background:#f8f9fc;
+  padding:15px;
+  border-radius:10px;
+  margin-bottom:10px;
+  border:1px solid #eee;
+}
+
+button {
+  width:100%;
+  padding:15px;
+  font-size:18px;
+  background:linear-gradient(135deg,#28a745,#218838);
+  color:white;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+@media (max-width: 768px) {
+  .grid { grid-template-columns:1fr; }
+}
+
+/* Fix alinhamento input país com datalist (autocomplete) */
+#pais {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>✈️ Planejamento de Viagem Técnica</h1>
+
+  <div class="section">
+    <h2>📅 Viagem</h2>
+    <div class="grid">
+      <div class="field-group">
+        <label>Início da viagem previsto</label>
+        <input type="date" id="inicioViagem" onchange="calcularDiasViagem()">
+      </div>
+      <div class="field-group">
+        <label>Fim da viagem previsto</label>
+        <input type="date" id="fimViagem" onchange="calcularDiasViagem()">
+      </div>
+    </div>
+    <input id="diasViagem" placeholder="Dias de viagem" disabled>
+  </div>
+
+  <div class="section">
+    <h2>💼 Trabalho</h2>
+    <input id="cliente" placeholder="Cliente *">
+    <input id="pais" list="paises" placeholder="País *" autocomplete="on">
+    <datalist id="paises">
+      <option value="Argentina"></option>
+      <option value="Colombia"></option>
+      <option value="Mexico"></option>
+    </datalist>
+    <input id="cidade" placeholder="Cidade *">
+    <input id="consultor" placeholder="Consultor *">
+
+    <div class="grid">
+      <div class="field-group">
+        <label>Início do trabalho previsto</label>
+        <input type="date" id="inicioTrabalho" onchange="calcularDias()">
+      </div>
+      <div class="field-group">
+        <label>Fim do trabalho previsto</label>
+        <input type="date" id="fimTrabalho" onchange="calcularDias()">
+      </div>
+    </div>
+
+    <input id="diasTrabalho" placeholder="Dias de trabalho" disabled>
+  </div>
+
+  <div class="section">
+    <h2>🎯 Objetivo</h2>
+    <textarea id="objetivo"></textarea>
+  </div>
+
+  <div class="section">
+    <h2>📦 Escopo</h2>
+    <label>O que será feito</label>
+    <textarea id="escopoSim"></textarea>
+
+    <label>O que NÃO será feito</label>
+    <textarea id="escopoNao"></textarea>
+  </div>
+
+  <div class="section">
+    <h2>✅ Pré-requisitos</h2>
+    <div class="checkbox-group">
+      <label><input type="checkbox"> Ambiente configurado</label>
+      <label><input type="checkbox"> Base disponível</label>
+      <label><input type="checkbox"> Dependências resolvidas</label>
+      <label><input type="checkbox"> Acessos liberados</label>
+      <label><input type="checkbox"> Integrações prontas</label>
+      <label><input type="checkbox"> Cliente alinhado</label>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🗓️ Planejamento Diário</h2>
+    <div id="planejamentoContainer"></div>
+  </div>
+
+  <div class="section">
+    <h2>⚠️ Impacto</h2>
+    <textarea id="impacto"></textarea>
+  </div>
+
+  <div class="section">
+    <h2>🚨 Riscos</h2>
+    <textarea id="riscos"></textarea>
+  </div>
+
+  <div class="section">
+    <h2>🤝 Alinhamento</h2>
+    <textarea id="alinhamento"></textarea>
+  </div>
+
+  <button onclick="gerarPDF()">🚀 Gerar PDF</button>
+</div>
+
+<script>
+function calcularDiasViagem(){
+  const i = new Date(document.getElementById("inicioViagem").value);
+  const f = new Date(document.getElementById("fimViagem").value);
+  if(f>=i){
+    document.getElementById("diasViagem").value = Math.floor((f-i)/(1000*60*60*24))+1;
+  }
+}
+
+function calcularDias(){
+  const i = new Date(document.getElementById("inicioTrabalho").value);
+  const f = new Date(document.getElementById("fimTrabalho").value);
+  if(f>=i){
+    const dias = Math.floor((f-i)/(1000*60*60*24))+1;
+    document.getElementById("diasTrabalho").value = dias;
+    gerarPlanejamento(dias);
+  }
+}
+
+function gerarPlanejamento(dias){
+  const c = document.getElementById("planejamentoContainer");
+  c.innerHTML = "";
+  for(let i=1;i<=dias;i++){
+    c.innerHTML += `<div class='day-box'><b>Dia ${i}</b><textarea id='dia${i}'></textarea></div>`;
+  }
+}
+
+function gerarPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p','mm','a4');
+
+  let y = 15;
+  const pageHeight = 285;
+
+  function newPageIfNeeded(space=10){
+    if(y + space > pageHeight){
+      doc.addPage();
+      y = 15;
+    }
+  }
+
+  function formatDate(dateStr){
+    if(!dateStr) return '-';
+    const [y,m,d] = dateStr.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function addSection(title){
+    newPageIfNeeded(14);
+    doc.setFillColor(245,247,250);
+    doc.setDrawColor(220,220,220);
+    doc.roundedRect(8,y-6,194,10,2,2,'FD');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(12);
+    doc.setTextColor(30,30,30);
+    doc.text(title,12,y);
+    y+=12;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(60,60,60);
+  }
+
+  function addLine(label,value){
+    newPageIfNeeded(8);
+    const text = label?`${label}: ${value||'-'}`:`${value||'-'}`;
+    const lines = doc.splitTextToSize(text,180);
+    doc.text(lines,12,y);
+    y+=lines.length*5;
+  }
+
+  function addBlockSpace(){y+=5;}
+
+  // HEADER
+  doc.setFillColor(41,128,185);
+  doc.rect(0,0,210,18,'F');
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(16);
+  doc.setTextColor(255,255,255);
+  doc.text("Planejamento de Viagem Técnica",12,12);
+
+  y=25;
+  doc.setTextColor(120,120,120);
+  doc.setFontSize(9);
+  doc.text(`Gerado em: ${new Date().toLocaleString()}`,12,y);
+  y+=10;
+  doc.setTextColor(0,0,0);
+
+  addSection("Viagem");
+  addLine("Inicio",formatDate(document.getElementById("inicioViagem").value));
+  addLine("Fim",formatDate(document.getElementById("fimViagem").value));
+  addLine("Dias",document.getElementById("diasViagem").value);
+  addBlockSpace();
+
+  addSection("Trabalho");
+  addLine("Cliente",document.getElementById("cliente").value);
+  addLine("Pais",document.getElementById("pais").value);
+  addLine("Cidade",document.getElementById("cidade").value);
+  addLine("Consultor",document.getElementById("consultor").value);
+  addLine("Inicio",formatDate(document.getElementById("inicioTrabalho").value));
+  addLine("Fim",formatDate(document.getElementById("fimTrabalho").value));
+  addLine("Dias",document.getElementById("diasTrabalho").value);
+  addBlockSpace();
+
+  addSection("Objetivo");
+  addLine("",document.getElementById("objetivo").value);
+  addBlockSpace();
+
+  addSection("Escopo - O que será feito");
+  addLine("",document.getElementById("escopoSim").value);
+  addBlockSpace();
+
+  addSection("Escopo - O que NAO será feito");
+  addLine("",document.getElementById("escopoNao").value);
+  addBlockSpace();
+
+  addSection("Pre-requisitos");
+  let checks=document.querySelectorAll(".checkbox-group input");
+  checks.forEach(c=>{
+    const label=c.parentElement.innerText.trim();
+    if(c.checked){
+      doc.setTextColor(0,120,0);
+      addLine("✔",label);
+    }else{
+      doc.setTextColor(140,140,140);
+      addLine("○",label);
+    }
+  });
+  doc.setTextColor(60,60,60);
+  addBlockSpace();
+
+  addSection("Planejamento Diario");
+  let dias=Number(document.getElementById("diasTrabalho").value||0);
+  for(let i=1;i<=dias;i++){
+    addLine(`Dia ${i}`,document.getElementById('dia'+i)?.value||'');
+  }
+  addBlockSpace();
+
+  addSection("Impacto");
+  addLine("",document.getElementById("impacto").value);
+  addBlockSpace();
+
+  addSection("Riscos");
+  addLine("",document.getElementById("riscos").value);
+  addBlockSpace();
+
+  addSection("Alinhamento");
+  addLine("",document.getElementById("alinhamento").value);
+
+  doc.save("viagem_tecnica.pdf");
+}
+</script>
+
+</body>
+</html>
