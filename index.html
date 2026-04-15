@@ -351,10 +351,10 @@ function gerarPDF(){
     const label=c.parentElement.innerText.trim();
     if(c.checked){
       doc.setTextColor(0,120,0);
-      addLine("✔",label);
+      addLine("X - ",label);
     }else{
       doc.setTextColor(140,140,140);
-      addLine("○",label);
+      addLine("",label);
     }
   });
   doc.setTextColor(60,60,60);
